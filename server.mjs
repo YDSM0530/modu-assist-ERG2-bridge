@@ -48,7 +48,7 @@ if (paseo && !paseo.available) {
 }
 
 // "지금 뭐 돌고 있어?" 처럼 짧게 현황만 묻는 말에만 걸리게 한다.
-// 길이 제한이 없으면 "돌고 있는 작업 중에 발주 건은..." 같은 진짜 질문까지 가로챈다.
+// 길이 제한이 없으면 "돌고 있는 작업 중에 그 건은..." 같은 진짜 질문까지 가로챈다.
 const isStatusAsk = text =>
   cfg.backend === 'paseo' && cfg.status.enabled &&
   text.length <= cfg.status.maxChars &&
