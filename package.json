@@ -1,5 +1,5 @@
 {
-  "name": "modu-assist-bridge",
+  "name": "modu-assist-ERG2-bridge",
   "private": true,
   "version": "0.1.0",
   "description": "Even AI 커스텀 에이전트 -> Claude Code 연결 프로그램",

@@ -1,6 +1,6 @@
-# modu Assist Bridge
+# modu Assist ERG2 Bridge (modu-assist-ERG2-bridge)
 
-EVEN G2 안경의 **modu Assist** 앱과 내 PC 의 AI(Paseo · Claude Code)를 잇는 프로그램.
+EVEN G2 안경(ERG2 = **E**ven **R**ealities **G2**)의 **modu Assist** 앱과 내 PC 의 AI(Paseo · Claude Code)를 잇는 프로그램.
 
 - 안경에서 말로 묻기 → PC 의 Paseo 에이전트가 답 → 안경에 짧게
 - 안경에서 Paseo 세션 목록·대화 보기, 세션에 말 전하기
@@ -21,8 +21,8 @@ EVEN G2 안경의 **modu Assist** 앱과 내 PC 의 AI(Paseo · Claude Code)를 
 AI(Claude Code 등)에게 이 README 를 주고 "설치해 줘" 라고 해도 된다. 직접 하려면:
 
 ```powershell
-git clone https://github.com/YDSM0530/modu-assist-bridge
-cd modu-assist-bridge
+git clone https://github.com/YDSM0530/modu-assist-ERG2-bridge
+cd modu-assist-ERG2-bridge
 npm install
 
 # 1) 받아쓰기(Whisper) — 브리지는 이 위치의 python 을 찾는다

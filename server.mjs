@@ -172,7 +172,7 @@ function lastUserMessage(messages) {
 function handleModels(res) {
   sendJson(res, 200, {
     object: 'list',
-    data: [{ id: 'openclaw', object: 'model', created: 0, owned_by: 'modu-assist-bridge' }],
+    data: [{ id: 'openclaw', object: 'model', created: 0, owned_by: 'modu-assist-ERG2-bridge' }],
   })
 }
 
