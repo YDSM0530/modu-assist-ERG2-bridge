@@ -21,7 +21,7 @@ EVEN G2 안경의 **modu Assist** 앱과 내 PC 의 AI(Paseo · Claude Code)를 
 AI(Claude Code 등)에게 이 README 를 주고 "설치해 줘" 라고 해도 된다. 직접 하려면:
 
 ```powershell
-git clone https://github.com/<owner>/modu-assist-bridge
+git clone https://github.com/YDSM0530/modu-assist-bridge
 cd modu-assist-bridge
 npm install
 
