@@ -20,6 +20,7 @@ import { createPaseo } from './lib/paseo.mjs'
 import { forGlasses } from './lib/reply.mjs'
 import { createSessions } from './lib/sessions.mjs'
 import { createStt } from './lib/stt.mjs'
+import { createApprovals } from './lib/approvals.mjs'
 import { WebSocketServer } from 'ws'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -38,9 +39,10 @@ try {
 
 const log = createLogger(cfg)
 const sessions = createSessions(cfg)
-const paseo = cfg.backend === 'paseo' ? createPaseo(cfg, log) : null
+const approvals = createApprovals(cfg, log)
+const paseo = cfg.backend === 'paseo' ? createPaseo(cfg, log, approvals) : null
 const stt = createStt(cfg, log)
-const VERSION = '0.2.0'
+const VERSION = '0.3.0'
 
 if (paseo && !paseo.available) {
   console.error('backend 가 "paseo" 인데 paseo 를 찾지 못했습니다. config 의 paseo.command 에 paseo.cmd 경로를 적으세요.')
@@ -102,14 +104,33 @@ function sendStream(res, text, model) {
 
 // ── 인증 ───────────────────────────────────────────────────────────────────
 
-function tokenOk(header) {
-  if (typeof header !== 'string') return false
-  const match = header.match(/^Bearer\s+(.+)$/i)
-  if (!match) return false
-  const given = Buffer.from(match[1].trim(), 'utf8')
-  const want = Buffer.from(cfg.token, 'utf8')
+// 토큰은 두 가지다.
+//   token     — 전부 (modu Assist 앱: 세션 보기·세션에 말 전하기·승인)
+//   chatToken — 질문만 (/v1/*, Even 기본 앱의 Hey Even 용). 남의 앱에 넣는 건 이쪽만.
+const same = (a, b) => {
+  const x = Buffer.from(a, 'utf8')
+  const y = Buffer.from(b, 'utf8')
   // 길이가 다르면 timingSafeEqual 이 던진다. 길이 자체는 비밀이 아니다.
-  return given.length === want.length && timingSafeEqual(given, want)
+  return x.length === y.length && timingSafeEqual(x, y)
+}
+
+/** @returns {'full'|'chat'|null} */
+function tokenKind(header) {
+  if (typeof header !== 'string') return null
+  const match = header.match(/^Bearer\s+(.+)$/i)
+  if (!match) return null
+  const given = match[1].trim()
+  if (same(given, cfg.token)) return 'full'
+  if (cfg.chatToken && same(given, cfg.chatToken)) return 'chat'
+  return null
+}
+
+// tailscale serve 는 들어온 사람의 테일넷 로그인을 Tailscale-User-Login 머리글로 붙여 준다.
+// allowedUsers 를 적어 두면 그 사람만 통과한다(테일넷에 남의 기기가 있어도 토큰만으로 못 들어온다).
+function userOk(req) {
+  if (!cfg.allowedUsers.length) return true
+  const who = String(req.headers['tailscale-user-login'] ?? '').toLowerCase()
+  return cfg.allowedUsers.some(u => String(u).toLowerCase() === who)
 }
 
 // ── 본문 읽기 ──────────────────────────────────────────────────────────────
@@ -271,7 +292,7 @@ function readRaw(req, maxBytes) {
 function handleInfo(res) {
   return sendJson(res, 200, {
     name: 'modu Assist Bridge', version: VERSION, platform: process.platform,
-    features: { paseo: !!paseo?.available, stt: stt.status() },
+    features: { paseo: !!paseo?.available, stt: stt.status(), approvals: !!paseo && approvals.enabled },
   })
 }
 
@@ -317,7 +338,7 @@ async function handleAssistChat(req, res, requestId) {
   entry.busy = true
   log.info('assist.chat.request', { requestId, prompt: log.body(prompt), summary: `앱 질문 ${prompt.length}자` })
   try {
-    const run = await paseo.ask(entry, prompt)
+    const run = await paseo.ask(entry, prompt, { interactive: true })
     entry.lastUsed = Date.now()
     if (run.timedOut) { entry.agentId = null; return sendJson(res, 504, { error: { message: cfg.reply.timeoutMessage } }) }
     if (!run.ok) {
@@ -357,6 +378,16 @@ async function handleSessionSend(req, res, id, requestId) {
   const r = await paseo.sendTo(id, text)
   log.info('assist.session.send', { requestId, agentId: id, ok: r.ok, text: log.body(text), summary: `세션 ${id.slice(0, 8)} 에 말 전함` })
   return r.ok ? sendJson(res, 200, { ok: true }) : sendJson(res, 502, { error: { message: r.stderr || '전달 실패' } })
+}
+
+// 승인: 앱이 안경에 띄운 요청에 사용자가 말·터치로 답하면 여기로 온다.
+//   본문 {decision: "allow"|"deny", code?: "7", via?: "voice"|"touch"}
+async function handleApprovalDecide(req, res, id, requestId) {
+  const body = await readJson(req)
+  const r = approvals.decide(id, body?.decision, body?.code)
+  log.info('assist.approval', { requestId, approvalId: id, decision: body?.decision, via: String(body?.via ?? ''), ok: r.ok,
+    summary: `승인 답 ${body?.decision} ${r.ok ? '반영' : r.error}` })
+  return r.ok ? sendJson(res, 200, { ok: true }) : sendJson(res, r.status, { error: { message: r.error } })
 }
 
 async function handleProbe(req, res, requestId) {
@@ -426,17 +457,24 @@ const server = createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true })
   }
 
-  if (!tokenOk(req.headers.authorization)) {
+  const kind = tokenKind(req.headers.authorization)
+  if (!kind || !userOk(req)) {
     log.error('auth.rejected', {
       requestId, method: req.method, path,
-      remote: req.socket.remoteAddress,
-      message: '토큰이 없거나 틀림',
+      remote: req.socket.remoteAddress, user: req.headers['tailscale-user-login'] ?? null,
+      message: kind ? '허용되지 않은 테일넷 사용자' : '토큰이 없거나 틀림',
     })
     return sendJson(res, 401, { error: { message: '토큰이 올바르지 않습니다', type: 'invalid_request_error' } })
   }
 
   if (req.method === 'GET' && path === '/v1/models') return handleModels(res)
   if (req.method === 'POST' && path === '/v1/chat/completions') return handleChat(req, res, requestId)
+
+  // 여기부터는 modu Assist 앱 전용. 질문용 토큰(chatToken)으로는 못 들어온다.
+  if (kind !== 'full') {
+    log.error('auth.chat_token_only', { requestId, method: req.method, path, message: '질문용 토큰으로 앱 경로 접근' })
+    return sendJson(res, 403, { error: { message: '이 토큰으로는 질문만 할 수 있습니다', type: 'invalid_request_error' } })
+  }
 
   if (req.method === 'GET' && path === '/assist/v1/info') return handleInfo(res)
   if (req.method === 'POST' && path === '/assist/v1/stt/warm') return sendJson(res, 200, { ok: stt.warm() })
@@ -451,6 +489,10 @@ const server = createServer(async (req, res) => {
   const m = path.match(/^\/assist\/v1\/sessions\/([0-9a-f-]{6,40})\/messages$/)
   if (m && req.method === 'GET') return handleSessionMessages(res, m[1], url)
   if (m && req.method === 'POST') return handleSessionSend(req, res, m[1], requestId)
+
+  if (req.method === 'GET' && path === '/assist/v1/approvals') return sendJson(res, 200, { items: approvals.list() })
+  const ap = path.match(/^\/assist\/v1\/approvals\/([0-9a-f-]{36})$/)
+  if (ap && req.method === 'POST') return handleApprovalDecide(req, res, ap[1], requestId)
 
   log.error('route.not_found', { requestId, method: req.method, path })
   return sendJson(res, 404, { error: { message: '없는 경로입니다', type: 'invalid_request_error' } })
@@ -474,7 +516,7 @@ const wss = new WebSocketServer({ noServer: true })
 server.on('upgrade', (req, socket, head) => {
   const url = new URL(req.url, 'http://localhost')
   const path = url.pathname.replace(/\/+$/, '')
-  if (!tokenOk(`Bearer ${url.searchParams.get('token') ?? ''}`)) {
+  if (tokenKind(`Bearer ${url.searchParams.get('token') ?? ''}`) !== 'full' || !userOk(req)) {
     log.error('ws.rejected', { path, remote: req.socket.remoteAddress, message: '토큰이 없거나 틀림' })
     socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); socket.destroy(); return
   }

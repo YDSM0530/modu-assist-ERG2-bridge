@@ -52,14 +52,14 @@ node server.mjs
 
 ### 토큰이 가진 힘 — 꼭 읽기
 
-토큰을 가진 사람은 이 브리지로 **이 PC 의 Paseo 세션을 전부 읽고, 아무 세션에나 말을 걸어 일을 시킬 수 있다.**
+토큰(`token`)을 가진 사람은 이 브리지로 **이 PC 의 Paseo 세션을 전부 읽고, 아무 세션에나 말을 걸어 일을 시킬 수 있다.**
 Paseo 세션은 보통 파일을 고치고 명령을 실행할 수 있으니, 토큰은 사실상 **이 PC 의 열쇠**다.
 
-- 토큰은 비밀번호처럼 다룬다. 휴대폰 modu Assist 앱 말고는 어디에도 붙여 넣지 않는다.
+- 토큰은 비밀번호처럼 다룬다. **`token` 은 modu Assist 앱에만** 넣는다.
+- Even 기본 앱(Hey Even) 같은 남의 앱에는 **질문만 되는 `chatToken`** 을 따로 만들어 넣는다(`npm run token` 한 번 더). 이 토큰으로는 세션 보기·세션에 말 전하기·승인을 못 한다.
 - Tailscale 계정(tailnet)에 남의 기기를 들이거나 이 PC 를 남과 공유하지 않는다. `tailscale serve` 주소는 tailnet 안의 모든 기기에서 열린다.
-- 새어 나간 것 같으면 `node tools\new-token.mjs` 로 새 토큰을 만들어 `config.json` 에 넣고 브리지를 다시 켠다. 예전 토큰은 그 즉시 막힌다.
-- 안경 전용 에이전트는 Paseo `default` 모드로 돈다. Claude Code 가 원래 묻지 않고 하는 일(파일 읽기·검색)은 된다. 명령 실행·파일 쓰기·다른 세션 조작은 막아 두었다(아래 "도구 제한").
-  단, PC 의 Claude Code 전체 설정(`~/.claude/settings.json`)에서 **미리 허용해 둔 도구는 안경 에이전트도 묻지 않고 쓴다** — 브리지가 막을 틈이 없다. 거기에 `Bash` 같은 넓은 허용을 넣어 두었다면 빼는 게 안전하다.
+  tailnet 에 여러 사람이 있으면 `allowedUsers` 에 내 로그인만 적는다.
+- 새어 나간 것 같으면 `npm run token` 으로 새 토큰을 만들어 `config.json` 에 넣고 브리지를 다시 켠다. 예전 토큰은 그 즉시 막힌다.
 - `logs/` 에 질문·답 글자가 남는다(토큰·키는 가림). 남기기 싫으면 `config.json` 의 `log.bodies` 를 `false` 로.
 
 ### 지킬 것
@@ -80,7 +80,7 @@ Paseo 세션은 보통 파일을 고치고 명령을 실행할 수 있으니, �
 | **돌고 있는 내 작업 보기** | ✗ | ✅ "그 작업 어떻게 됐어?" 가 된다 |
 | **"현황" 즉답** | ✗ | ✅ AI 를 안 부르고 0.3초 |
 | 다른 AI (Codex·Muse 등) | ✗ | ✅ 깔면 `paseo.provider` 만 바꾸면 됨 |
-| 도구 제한 | 도구 하나하나 (아래) | 도구 하나하나 (아래, 같은 목록) |
+| **안경에서 허락하고 시키기** | ✗ (바로 허용 목록만) | ✅ 아래 "도구와 허락" |
 | 이어서 묻기 | session_id + `--resume` | 안경 전용 에이전트 하나를 계속 씀 |
 
 Paseo 를 쓰면 **`paseo`**(기본값), Paseo 없이 Claude Code 만 있으면 **`claude`** 로 바꾼다.
@@ -89,57 +89,68 @@ Paseo 를 쓰면 **`paseo`**(기본값), Paseo 없이 Claude Code 만 있으면 
 
 1. 처음 질문이 오면 Paseo 에 **안경 전용 에이전트**를 하나 만든다 (제목 `Even G2 glasses`). 이후 질문은 전부 그 에이전트에게 보낸다 — 그래서 이어서 묻기가 된다
 2. 질문은 `paseo send --prompt-file` 로 보낸다 (한국어가 cmd 인자로 가면 깨지기 때문)
-3. 에이전트가 도구를 쓰려고 **승인을 요청하면 브리지가 대신 처리한다** — 허용목록에 있으면 허락, 없으면 거절. **브리지가 만든 에이전트의 요청만** 처리하고, 사람이 직접 돌리는 다른 세션은 절대 건드리지 않는다
+3. 에이전트가 도구를 쓰려고 **승인을 요청하면 브리지가 처리한다** — 아래 "도구와 허락". **브리지가 만든 에이전트의 요청만** 처리하고, 사람이 직접 돌리는 다른 세션은 건드리지 않는다
 4. 답은 `paseo logs` 에서 꺼낸다
 
 "현황", "뭐 하고 있어" 처럼 **짧은 말**(25자 이하)은 AI 를 안 부르고 `paseo ls` 만 읽어서 바로 답한다. 긴 질문은 AI 로 간다 (`status.maxChars`).
 
-## 도구 제한
+## 도구와 허락
 
-안경에는 승인 버튼이 없다. 그래서 **물어보는 대신 자동으로 거부**되게 해 두었다. 두 백엔드 모두 같은 허용목록을 쓴다.
+안경 에이전트가 쓰려는 도구는 셋 중 하나로 처리된다.
 
-도구는 **묶음(toolGroups)** 으로 나눠 놓았고, **프로파일(toolProfiles)** 이 묶음을 골라 쓴다.
-
-| 묶음 | 내용 |
-|---|---|
-| `ticktick` / `ticktick-read` | 틱틱 (조회+추가·완료 / 조회만) |
-| `calendar` / `calendar-read` | 구글 일정 (조회+등록 / 조회만) |
-| `paseo-read` | Paseo 에 돌고 있는 작업 보기 (읽기 전용) |
-
-| 프로파일 | 묶음 | 누구용 |
+| | 무엇 | 정하는 곳 |
 |---|---|---|
-| `shared` | ticktick + calendar + paseo-read | **기본값** |
-| `readonly` | ticktick-read + calendar-read + paseo-read | 읽기만 |
+| **바로 함** | 바로 허용 목록에 있는 도구 (틱틱·일정 보기·작업 보기 등) | `toolGroups` · `toolProfiles` |
+| **안경에서 허락받고 함** | **목록에 없는 도구 전부** — 명령 실행, 파일 수정, 쓰기 도구, 처음 보는 MCP 도구까지 | 기본값 |
+| **금지** | 비밀 파일 읽기(`.env`, `*.key`, `~/.ssh`, 이 브리지의 `config.json` …), 다른 세션 승인을 AI 가 대신 누르기 | `lib/guard.mjs` + `guard.deny` |
 
-### 절대 허용하면 안 되는 것
+- 허락 요청은 modu Assist 앱이 안경에 띄운다. "허락"/"취소" 라고 말하거나 터치로 고른다. `approvals.timeoutMs`(90초) 안에 답이 없으면 거절.
+- `approvals.requireCode` 에 적은 무거운 도구는 화면의 숫자까지 말해야 허락된다("허락 7"). 옆 사람 말이나 잘못 알아들은 한마디로 통과하지 않게.
+- Even 기본 앱(Hey Even)으로 온 질문은 허락 화면이 없어서, 바로 허용 목록 밖은 거절한다.
 
-`mcp__paseo__respond_to_permission` — 다른 세션의 승인 요청에 답하는 도구다. 이걸 열면 **안경 음성 한마디로 다른 세션의 위험한 작업(배포·결제 등)을 승인**해 버릴 수 있다. 모든 프로파일의 `deny` 에 들어 있다. 같은 이유로 `send_agent_prompt`(다른 세션에 명령), `kill_agent` 등 다른 세션을 움직이는 도구도 막아 두었다.
+### PC 전체 설정과의 관계 (중요)
+
+Claude Code 는 PC 전체 설정(`~/.claude/settings.json`)의 허용(allow)도 같이 읽는다. 거기서 `Bash` 나 `Write` 를 허용해 두었으면 원래는 승인 요청이 안 생긴다.
+그래서 브리지는 켤 때마다 안경 작업 폴더(`paseo.cwd`, `claude.cwd`)의 `.claude/settings.json` 에 **항상 물어보기(ask)·금지(deny)** 를 적는다.
+우선순위가 금지 > 물어보기 > 허용 이라, **전체 설정에 무엇이 허용돼 있든 안경 에이전트는 반드시 물어보거나 막힌다.** (Claude Code 2.1.352 + Paseo 에서 확인)
+이 파일은 브리지가 매번 다시 쓰니 손으로 고치지 말고 `config.json` 의 `guard` 를 고친다.
+
+### 바깥 글은 지시가 아니다
+
+일정 초대장·공유된 할 일·메일·고객 문의·다른 세션 기록처럼 **남이 쓴 글을 에이전트가 읽으면, 그 안에 숨긴 지시에 끌려갈 수 있다**(프롬프트 주입).
+그래서 위처럼 바로 허용은 가벼운 것만 두고, 나머지는 사람이 화면을 보고 허락하게 했다. 허락 화면에 **처음 보는 일**이 뜨면 거절한다.
+일정 만들기(`create_event`)는 참석자를 넣으면 구글이 메일을 보내 버려서, 읽은 내용을 밖으로 내보내는 통로가 될 수 있다. 그래서 기본 바로 허용에서 뺐다.
 
 ### claude 백엔드의 동작
 
 `claude` 에 거는 인자:
 
 - `--tools ""` — 내장 도구 전부 제거 (Bash·Write·Edit·Read·WebFetch 없음)
-- `--allowedTools <허용목록>` / `--disallowedTools <차단목록>`
-- `--permission-prompts none` — 승인이 필요한 건 **묻지 않고 바로 거부**
-
-`--allowedTools` 는 도구를 **숨기지 않는다.** 모델에게는 다 보이고, **호출할 때 거부**된다. 거부된 건 `logs/` 의 `deniedTools` 에 남는다.
+- `--allowedTools <바로 허용>` / `--disallowedTools <금지>`
+- `--permission-prompts none` — 승인이 필요한 건 **묻지 않고 바로 거부** (claude 백엔드는 허락 화면이 없다)
 
 `--strict-mcp-config` 는 쓰지 않는다. 켜면 claude.ai 커넥터(틱틱·일정 등)까지 전부 떨어져 나간다.
 
 ## 도구 더 쓰기
 
-다른 MCP 도구를 쓰고 싶으면 `toolGroups` 에 묶음을 하나 만들고 프로파일의 `groups` 에 넣는다. 쓰기를 막고 조회만 열고 싶은 서버는 `readOnly.servers` 에 넣는다(아래).
+다른 MCP 도구를 바로 허용하고 싶으면 `toolGroups` 에 묶음을 하나 만들고 프로파일의 `groups` 에 넣는다. 조회만 바로 허용하고 쓰기는 묻게 하고 싶은 서버는 `readOnly.servers` 에 넣는다(아래).
 
 ## 경로
 
-| 메서드 | 경로 | 비고 |
-|---|---|---|
-| `GET` | `/v1/models` | Even 앱이 Save 때 확인 |
-| `POST` | `/v1/chat/completions` | 실제 질문 |
-| `GET` | `/healthz` | 상태 확인. 토큰 없이 열려 있고 `{"ok":true}` 만 준다 |
+| 메서드 | 경로 | 토큰 | 비고 |
+|---|---|---|---|
+| `GET` | `/v1/models` | token · chatToken | Even 앱이 Save 때 확인 |
+| `POST` | `/v1/chat/completions` | token · chatToken | 실제 질문 (Hey Even) |
+| `GET` | `/assist/v1/info` | token | 브리지 버전·기능 |
+| `POST` | `/assist/v1/chat` | token | modu Assist 앱 질문 (허락 화면 있음) |
+| `GET` | `/assist/v1/sessions` | token | Paseo 세션 목록 |
+| `GET`/`POST` | `/assist/v1/sessions/:id/messages` | token | 세션 대화 보기 / 세션에 말 전하기 |
+| `GET` | `/assist/v1/approvals` | token | 지금 허락을 기다리는 요청 `{items:[{id, label, head, detail, code, expiresAt}]}` |
+| `POST` | `/assist/v1/approvals/:id` | token | `{decision:"allow"\|"deny", code?, via?}` |
+| `POST` | `/assist/v1/stt` | token | 받아쓰기(16kHz s16le mono) |
+| `GET` | `/healthz` | 없음 | 상태 확인. `{"ok":true}` 만 준다 |
 
-앞의 둘은 `Authorization: Bearer <token>` 이 있어야 한다.
+토큰은 `Authorization: Bearer <token>` 으로 보낸다.
 
 **포트 18791** — 운영 백엔드(3000·8000 계열)와 겹치지 않게 고른 값이다. Even 공식 문서 예시가 쓰는 18789 도 피했다.
 
@@ -149,7 +160,12 @@ Paseo 를 쓰면 **`paseo`**(기본값), Paseo 없이 Claude Code 만 있으면 
 |---|---|---|
 | `bind` | `127.0.0.1` | 그대로 둔다. 안경은 `tailscale serve` 가 주는 HTTPS 주소로 들어온다(아래 설치 5번) |
 | `extraBinds` | `[]` | 옮기는 동안 예전 주소(`100.x`)도 같이 열고 싶을 때만 |
-| `token` | — | 두 경로 공통. 16자 미만이면 안 뜬다 |
+| `token` | — | 전부 되는 토큰(modu Assist 앱용). 16자 미만이면 안 뜬다 |
+| `chatToken` | (비움) | 질문만 되는 토큰. Even 기본 앱처럼 남의 앱에 넣을 때 |
+| `allowedUsers` | `[]` | 테일넷 로그인 목록. 적으면 그 사람만 통과 |
+| `approvals.timeoutMs` | `90000` | 허락을 기다리는 시간. 넘으면 거절 |
+| `approvals.requireCode` | `[]` | 숫자까지 말해야 허락되는 무거운 도구 |
+| `guard.deny` | `[]` | 허락받아도 안 되는 것 더하기 (예: `Read(//c/Users/me/Documents/**)`) |
 | `backend` | `paseo` | 위 표 참고 |
 | `paseo.model` | `sonnet` | 비우면 Paseo 기본(opus). 안경 질문은 짧아서 sonnet 이 싸고 빠르다 |
 | `paseo.mode` | `default` | Paseo 모드. 도구를 쓸 때마다 승인 요청이 오고, 브리지가 허용목록대로 대신 허락·거절한다. `plan` 이면 틱틱 추가 같은 쓰기가 막힌다 |
@@ -170,7 +186,7 @@ Even 앱은 **지금 한 말 하나만** 보낸다. 대화 기록도 대화 번�
 
 ## 기록
 
-`logs/bridge-<날짜>.jsonl` 에 한 줄 한 건. 남기기 전에 `Bearer ...`, `sk-ant-...`, 설정의 토큰, 긴 16진수는 가린다. paseo 백엔드는 승인을 허락·거절할 때마다 `paseo.permit_allow` / `paseo.permit_deny` 로 남긴다.
+`logs/bridge-<날짜>.jsonl` 에 한 줄 한 건. 남기기 전에 `Bearer ...`, `sk-ant-...`, 설정의 토큰, 긴 16진수는 가린다. paseo 백엔드는 승인을 허락·거절할 때마다 `paseo.permit_allow` / `paseo.permit_deny` 로, 안경에 물어본 것은 `approval.ask` / `approval.allow` / `approval.deny`(누가·왜: user·timeout) 로 남긴다.
 
 ## 실패했을 때
 
@@ -179,13 +195,14 @@ Even 앱은 **지금 한 말 하나만** 보낸다. 대화 기록도 대화 번�
 ## 알려진 함정
 
 - **브리지를 다른 Paseo 에이전트 안에서 띄우면** `PASEO_AGENT_ID` 환경변수를 물려받아 "에이전트가 보낸 메시지"로 처리된다. 브리지는 띄울 때 이 값을 지우게 해 두었다
+- **`paseo permit ls` 는 도구 이름만 준다**(무슨 명령인지 없음). 허락 화면에 보일 내용은 `paseo logs` 의 아직 안 끝난 도구 호출에서 채운다
 - **`paseo run` 첫 프롬프트에 뜻 없는 말을 넣으면** 에이전트가 "뭘 할까요?" 하고 되물으며 멈춘다. 그래서 첫 프롬프트는 "되묻지 말고 OK 만 답해라" 로 고정해 두었다
 
 ## 쓰기 걸러내기(readOnly)와 안경 규칙 폴더
 
 - `toolGroups` 에 `"서버이름__*"` 한 줄을 쓰면 그 서버 도구가 통째로 열린다. `readOnly.servers` 에 그 서버가 있으면,
-  이름을 `_` 로 쪼갠 조각 중 쓰기 단어(create, update, delete, set, sync, send, upload … — `lib/toolgate.mjs`)가 있는 도구는 거절된다.
-  거절이 허락보다 우선한다. claude 백엔드는 `*` 패턴을 넘기지 않는다(그 도구들은 막힘).
+  이름을 `_` 로 쪼갠 조각 중 쓰기 단어(create, update, delete, set, sync, send, upload … — `lib/toolgate.mjs`)가 있는 도구는
+  바로 허용하지 않고 안경에서 물어본다. claude 백엔드는 `*` 패턴을 넘기지 않는다(그 도구들은 막힘).
 - 안경 규칙(한국어·짧게·되묻지 않기)은 `workspace/CLAUDE.md` 에 있다. 브리지가 켜질 때 `paseo.cwd`(기본 `~/.even-g2/workspace`)로 복사하고,
   에이전트를 거기서 띄운다. 깃 레포 안 폴더를 주면 Paseo 가 레포 맨 위로 바꿔 버려 규칙을 못 읽는다.
 - 브리지를 다른 Paseo 에이전트 안에서 띄우면 `PASEO_WORKSPACE_ID`·`PASEO_AGENT_CWD` 때문에 `--cwd` 가 무시된다. 브리지는 이 값들을 지우고 Paseo 를 부른다.

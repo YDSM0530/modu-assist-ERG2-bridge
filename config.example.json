@@ -4,6 +4,10 @@
   "extraBinds": [],
   "port": 18791,
   "token": "여기에-연결-토큰-붙여넣기",
+  "_chatToken": "질문만 되는 두 번째 토큰. Even 기본 앱(Hey Even) 처럼 남의 앱에 넣을 때는 이걸 넣는다. 비우면 token 하나만 쓴다. npm run token 으로 하나 더 만든다.",
+  "chatToken": "",
+  "_allowedUsers": "테일넷 로그인(예: me@gmail.com). 적어 두면 tailscale serve 로 들어온 그 사람만 통과한다. 비우면 테일넷 안의 누구든 토큰만 맞으면 통과.",
+  "allowedUsers": [],
   "_backend": "claude = claude -p 를 직접 부름(도구를 하나씩 고를 수 있음). paseo = Paseo 를 거침(돌고 있는 진짜 작업을 보고 이어서 말 걸 수 있음). 차이는 README 참고.",
   "backend": "paseo",
   "claude": {
@@ -67,7 +71,7 @@
     "bodies": true,
     "bodyMaxChars": 2000
   },
-  "_도구": "아래는 backend 가 claude 일 때만 쓰인다. paseo 백엔드는 Paseo 의 mode 로 제어한다.",
+  "_도구": "toolGroups·toolProfiles 는 \"바로 허용\" 목록이다. 여기 없는 도구는 막히는 게 아니라 안경에서 물어본다(approvals). 금지는 guard.deny.",
   "readOnly": {
     "_설명": "여기 적은 서버의 도구는 이름에 쓰기 단어(create, update, delete, set, sync, send 등)가 들어가면 무조건 거절한다. 그래서 toolGroups 에서 \"서버이름__*\" 한 줄로 조회 도구를 통째로 열 수 있다. 단어 목록은 lib/toolgate.mjs 의 DEFAULT_WRITE_WORDS. 바꾸려면 writeWords 를 적는다.",
     "servers": [],
@@ -103,8 +107,7 @@
       "mcp__claude_ai_Google_Calendar__list_events",
       "mcp__claude_ai_Google_Calendar__get_event",
       "mcp__claude_ai_Google_Calendar__search_events",
-      "mcp__claude_ai_Google_Calendar__suggest_time",
-      "mcp__claude_ai_Google_Calendar__create_event"
+      "mcp__claude_ai_Google_Calendar__suggest_time"
     ],
     "calendar-read": [
       "mcp__claude_ai_Google_Calendar__list_calendars",
@@ -124,12 +127,13 @@
       "mcp__paseo__list_pending_permissions",
       "mcp__paseo__list_hosts",
       "mcp__paseo__list_providers"
-    ]
+    ],
+    "_create_event": "일정 만들기는 바로 허용에 넣지 않았다. 참석자를 넣으면 구글이 그 사람에게 메일을 보내서, 읽은 내용을 밖으로 내보내는 통로가 될 수 있다. 안경에서 물어본다."
   },
   "toolProfile": "shared",
   "toolProfiles": {
     "shared": {
-      "_설명": "기본값. 틱틱 + 구글 캘린더 + Paseo 조회. 연결 안 된 도구는 그냥 무시된다.",
+      "_설명": "기본값. 틱틱 + 일정 보기 + Paseo 작업 보기는 바로 허락. 나머지는 안경에서 물어본다.",
       "builtinTools": "",
       "groups": [
         "ticktick",
@@ -137,32 +141,11 @@
         "paseo-read"
       ],
       "extraAllow": [],
-      "deny": [
-        "Bash",
-        "PowerShell",
-        "Write",
-        "Edit",
-        "NotebookEdit",
-        "Task",
-        "mcp__paseo__respond_to_permission",
-        "mcp__paseo__send_agent_prompt",
-        "mcp__paseo__create_agent",
-        "mcp__paseo__kill_agent",
-        "mcp__paseo__cancel_agent",
-        "mcp__paseo__archive_agent",
-        "mcp__paseo__archive_workspace",
-        "mcp__paseo__set_agent_mode",
-        "mcp__paseo__send_terminal_keys",
-        "mcp__paseo__create_terminal",
-        "mcp__paseo__start_workspace_script",
-        "mcp__paseo__run_schedule_once",
-        "mcp__paseo__create_schedule",
-        "mcp__paseo__delete_schedule",
-        "AskUserQuestion"
-      ]
+      "deny": [],
+      "_deny": "허락받아도 안 되는 도구. 기본 금지(비밀 파일 읽기·다른 세션 승인 대신 누르기·되묻기)는 lib/guard.mjs 에 이미 있다."
     },
     "readonly": {
-      "_설명": "읽기만. 틱틱·일정에 아무것도 못 쓴다.",
+      "_설명": "조회만 바로 허락. 틱틱 추가 같은 쓰기도 안경에서 물어본다.",
       "builtinTools": "",
       "groups": [
         "ticktick-read",
@@ -170,32 +153,10 @@
         "paseo-read"
       ],
       "extraAllow": [],
-      "deny": [
-        "Bash",
-        "PowerShell",
-        "Write",
-        "Edit",
-        "NotebookEdit",
-        "Task",
-        "mcp__paseo__respond_to_permission",
-        "mcp__paseo__send_agent_prompt",
-        "mcp__paseo__create_agent",
-        "mcp__paseo__kill_agent",
-        "mcp__paseo__cancel_agent",
-        "mcp__paseo__archive_agent",
-        "mcp__paseo__archive_workspace",
-        "mcp__paseo__set_agent_mode",
-        "mcp__paseo__send_terminal_keys",
-        "mcp__paseo__create_terminal",
-        "mcp__paseo__start_workspace_script",
-        "mcp__paseo__run_schedule_once",
-        "mcp__paseo__create_schedule",
-        "mcp__paseo__delete_schedule",
-        "AskUserQuestion"
-      ]
+      "deny": [],
+      "_deny": "허락받아도 안 되는 도구. 기본 금지(비밀 파일 읽기·다른 세션 승인 대신 누르기·되묻기)는 lib/guard.mjs 에 이미 있다."
     }
   },
-  "_paseo_deny_why": "mcp__paseo__respond_to_permission 는 절대 허용하지 말 것. 안경 음성 한마디로 다른 세션의 위험한 작업을 승인해 버릴 수 있다.",
   "stt": {
     "enabled": true,
     "python": "",
@@ -210,5 +171,18 @@
   },
   "cors": {
     "allowOrigin": "*"
+  },
+  "guard": {
+    "_설명": "안경 에이전트 작업 폴더의 .claude/settings.json 에 적힌다. PC 전체 설정(~/.claude/settings.json)의 허용보다 우선한다. 기본값은 lib/guard.mjs 에 있고 여기 적은 건 더해진다.",
+    "ask": [],
+    "deny": [],
+    "_예": "deny 에 \"Read(//c/Users/me/Documents/**)\" 처럼 경로를 적으면 허락받아도 못 읽는다."
+  },
+  "approvals": {
+    "_설명": "바로 허용 목록에 없는 도구를 쓰려 할 때 modu Assist 앱(안경)에 물어본다. 답이 없으면 timeoutMs 뒤에 거절. Even 기본 앱(Hey Even)으로 온 질문은 화면이 없어서 묻지 않고 거절한다.",
+    "enabled": true,
+    "timeoutMs": 90000,
+    "requireCode": [],
+    "_requireCode": "여기 적은 도구는 안경에 숫자 하나를 띄우고 그 숫자까지 말해야(\"허락 7\") 허락된다. 무거운 일에 쓴다. 예: [\"Bash\", \"PowerShell\", \"mcp__claude_ai_MyCompany__*\"]"
   }
 }
