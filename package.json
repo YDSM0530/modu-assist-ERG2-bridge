@@ -1,0 +1,17 @@
+{
+  "name": "modu-assist-bridge",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Even AI 커스텀 에이전트 -> Claude Code 연결 프로그램",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "token": "node tools/new-token.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "^8.23.3"
+  }
+}

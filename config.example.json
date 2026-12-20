@@ -1,0 +1,218 @@
+{
+  "_설명": "config.json 으로 복사해서 쓴다. config.json 에는 토큰이 들어가니 남에게 보내거나 git 에 올리지 않는다(.gitignore 로 막혀 있음).",
+  "bind": "127.0.0.1",
+  "extraBinds": [],
+  "port": 18791,
+  "token": "여기에-연결-토큰-붙여넣기",
+  "_backend": "claude = claude -p 를 직접 부름(도구를 하나씩 고를 수 있음). paseo = Paseo 를 거침(돌고 있는 진짜 작업을 보고 이어서 말 걸 수 있음). 차이는 README 참고.",
+  "backend": "paseo",
+  "claude": {
+    "command": "claude",
+    "model": "sonnet",
+    "cwd": "./workspace",
+    "timeoutMs": 110000
+  },
+  "paseo": {
+    "command": "",
+    "provider": "claude",
+    "mode": "default",
+    "title": "Even G2 glasses",
+    "cwd": "~/.even-g2/workspace",
+    "workspaceName": "modu Assist Even G2",
+    "agentId": "",
+    "cliTimeoutMs": 20000,
+    "replyTimeoutMs": 110000,
+    "model": "sonnet",
+    "thinking": "",
+    "_주의": "title 은 cmd 인자로 넘어가서 한글을 넣으면 Paseo 목록에서 깨진다. 아스키로 둘 것.",
+    "_model": "비우면 Paseo 기본 모델(opus)을 쓴다. 안경 질문은 짧아서 sonnet 이 싸고 빠르다."
+  },
+  "transcripts": {
+    "dir": "~/.even-g2/transcripts",
+    "_설명": "번역 모드 대화록(날짜별 .md). 남의 말이 들어가니 레포 밖에 둔다."
+  },
+  "session": {
+    "idleMs": 3600000,
+    "resetPhrases": [
+      "새 대화",
+      "처음부터",
+      "리셋",
+      "new chat",
+      "reset"
+    ]
+  },
+  "status": {
+    "_설명": "이 말이 들어오면 AI 를 안 부르고 Paseo 에서 현황만 바로 읽어 1초 안에 답한다. backend 가 paseo 일 때만 동작.",
+    "enabled": true,
+    "phrases": [
+      "현황",
+      "뭐 하고 있",
+      "뭐하고 있",
+      "돌고 있",
+      "진행 상황",
+      "작업 상태",
+      "status"
+    ],
+    "maxChars": 25
+  },
+  "reply": {
+    "maxChars": 300,
+    "stripMarkdown": true,
+    "busyMessage": "앞 질문을 아직 처리 중이에요. 잠시 뒤에 다시 말씀해 주세요.",
+    "timeoutMessage": "시간이 오래 걸려서 멈췄어요. 더 짧게 물어봐 주세요.",
+    "errorMessage": "연결에 문제가 생겼어요. 컴퓨터 쪽 기록을 확인해 주세요."
+  },
+  "log": {
+    "dir": "./logs",
+    "bodies": true,
+    "bodyMaxChars": 2000
+  },
+  "_도구": "아래는 backend 가 claude 일 때만 쓰인다. paseo 백엔드는 Paseo 의 mode 로 제어한다.",
+  "readOnly": {
+    "_설명": "여기 적은 서버의 도구는 이름에 쓰기 단어(create, update, delete, set, sync, send 등)가 들어가면 무조건 거절한다. 그래서 toolGroups 에서 \"서버이름__*\" 한 줄로 조회 도구를 통째로 열 수 있다. 단어 목록은 lib/toolgate.mjs 의 DEFAULT_WRITE_WORDS. 바꾸려면 writeWords 를 적는다.",
+    "servers": [],
+    "_예": "예: \"mcp__claude_ai_MyCompany__\" 를 넣으면 그 서버는 조회 도구만 통과한다."
+  },
+  "toolGroups": {
+    "_설명": "쓸 도구를 주제별로 묶어 둔 것. 프로파일에서 골라 쓴다. 안 쓰는 묶음은 그냥 두면 된다.",
+    "ticktick": [
+      "mcp__claude_ai_Ticktick__list_projects",
+      "mcp__claude_ai_Ticktick__get_project_with_undone_tasks",
+      "mcp__claude_ai_Ticktick__list_undone_tasks_by_date",
+      "mcp__claude_ai_Ticktick__list_undone_tasks_by_time_query",
+      "mcp__claude_ai_Ticktick__list_completed_tasks_by_date",
+      "mcp__claude_ai_Ticktick__filter_tasks",
+      "mcp__claude_ai_Ticktick__search_task",
+      "mcp__claude_ai_Ticktick__get_task_by_id",
+      "mcp__claude_ai_Ticktick__list_tags",
+      "mcp__claude_ai_Ticktick__get_tool_details",
+      "mcp__claude_ai_Ticktick__create_task",
+      "mcp__claude_ai_Ticktick__batch_add_tasks",
+      "mcp__claude_ai_Ticktick__update_task",
+      "mcp__claude_ai_Ticktick__complete_task"
+    ],
+    "ticktick-read": [
+      "mcp__claude_ai_Ticktick__list_projects",
+      "mcp__claude_ai_Ticktick__get_project_with_undone_tasks",
+      "mcp__claude_ai_Ticktick__list_undone_tasks_by_date",
+      "mcp__claude_ai_Ticktick__filter_tasks",
+      "mcp__claude_ai_Ticktick__search_task"
+    ],
+    "calendar": [
+      "mcp__claude_ai_Google_Calendar__list_calendars",
+      "mcp__claude_ai_Google_Calendar__list_events",
+      "mcp__claude_ai_Google_Calendar__get_event",
+      "mcp__claude_ai_Google_Calendar__search_events",
+      "mcp__claude_ai_Google_Calendar__suggest_time",
+      "mcp__claude_ai_Google_Calendar__create_event"
+    ],
+    "calendar-read": [
+      "mcp__claude_ai_Google_Calendar__list_calendars",
+      "mcp__claude_ai_Google_Calendar__list_events",
+      "mcp__claude_ai_Google_Calendar__search_events"
+    ],
+    "paseo-read": [
+      "_설명: Paseo 에 돌고 있는 작업을 보는 읽기 전용 도구. 안경에서 \"그 작업 어떻게 됐어?\" 를 물을 때 쓴다.",
+      "ToolSearch",
+      "mcp__paseo__list_agents",
+      "mcp__paseo__get_agent_status",
+      "mcp__paseo__get_agent_activity",
+      "mcp__paseo__list_workspaces",
+      "mcp__paseo__inspect_workspace",
+      "mcp__paseo__list_schedules",
+      "mcp__paseo__inspect_schedule",
+      "mcp__paseo__list_pending_permissions",
+      "mcp__paseo__list_hosts",
+      "mcp__paseo__list_providers"
+    ]
+  },
+  "toolProfile": "shared",
+  "toolProfiles": {
+    "shared": {
+      "_설명": "기본값. 틱틱 + 구글 캘린더 + Paseo 조회. 연결 안 된 도구는 그냥 무시된다.",
+      "builtinTools": "",
+      "groups": [
+        "ticktick",
+        "calendar",
+        "paseo-read"
+      ],
+      "extraAllow": [],
+      "deny": [
+        "Bash",
+        "PowerShell",
+        "Write",
+        "Edit",
+        "NotebookEdit",
+        "Task",
+        "mcp__aside__exec",
+        "mcp__aside__repl",
+        "mcp__paseo__respond_to_permission",
+        "mcp__paseo__send_agent_prompt",
+        "mcp__paseo__create_agent",
+        "mcp__paseo__kill_agent",
+        "mcp__paseo__cancel_agent",
+        "mcp__paseo__archive_agent",
+        "mcp__paseo__archive_workspace",
+        "mcp__paseo__set_agent_mode",
+        "mcp__paseo__send_terminal_keys",
+        "mcp__paseo__create_terminal",
+        "mcp__paseo__start_workspace_script",
+        "mcp__paseo__run_schedule_once",
+        "mcp__paseo__create_schedule",
+        "mcp__paseo__delete_schedule",
+        "AskUserQuestion"
+      ]
+    },
+    "readonly": {
+      "_설명": "읽기만. 틱틱·일정에 아무것도 못 쓴다.",
+      "builtinTools": "",
+      "groups": [
+        "ticktick-read",
+        "calendar-read",
+        "paseo-read"
+      ],
+      "extraAllow": [],
+      "deny": [
+        "Bash",
+        "PowerShell",
+        "Write",
+        "Edit",
+        "NotebookEdit",
+        "Task",
+        "mcp__aside__exec",
+        "mcp__aside__repl",
+        "mcp__paseo__respond_to_permission",
+        "mcp__paseo__send_agent_prompt",
+        "mcp__paseo__create_agent",
+        "mcp__paseo__kill_agent",
+        "mcp__paseo__cancel_agent",
+        "mcp__paseo__archive_agent",
+        "mcp__paseo__archive_workspace",
+        "mcp__paseo__set_agent_mode",
+        "mcp__paseo__send_terminal_keys",
+        "mcp__paseo__create_terminal",
+        "mcp__paseo__start_workspace_script",
+        "mcp__paseo__run_schedule_once",
+        "mcp__paseo__create_schedule",
+        "mcp__paseo__delete_schedule",
+        "AskUserQuestion"
+      ]
+    }
+  },
+  "_paseo_deny_why": "mcp__paseo__respond_to_permission 는 절대 허용하지 말 것. 안경 음성 한마디로 다른 세션의 위험한 작업을 승인해 버릴 수 있다.",
+  "stt": {
+    "enabled": true,
+    "python": "",
+    "model": "auto",
+    "device": "auto",
+    "computeType": "auto",
+    "threads": 0,
+    "language": "ko",
+    "hints": [],
+    "idleMinutes": 30,
+    "maxSeconds": 300
+  },
+  "cors": {
+    "allowOrigin": "*"
+  }
+}
