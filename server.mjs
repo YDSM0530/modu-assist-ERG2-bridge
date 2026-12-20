@@ -5,7 +5,7 @@
 //   POST /v1/chat.completions  — 실제 질문. 항상 model="openclaw", 지금 한 말 하나만
 // 둘 다 같은 호스트·포트·토큰이어야 한다.
 //
-// 규격 정리: ../docs/커스텀에이전트-규격.md
+// modu Assist 안경 앱용 경로(/assist/v1/...)도 같은 토큰으로 연다.
 
 import { createServer } from 'node:http'
 import { timingSafeEqual } from 'node:crypto'

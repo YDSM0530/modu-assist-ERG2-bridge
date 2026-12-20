@@ -11,7 +11,7 @@ EVEN G2 안경의 **modu Assist** 앱과 내 PC 의 AI(Paseo · Claude Code)를 
 
 ## 준비물
 
-- 늘 켜 둘 PC (윈도우. 맥도 대부분 되지만 시험은 윈도우에서)
+- 늘 켜 둘 윈도우 PC (맥용 코드도 들어 있지만 시험은 윈도우에서만 했다)
 - [Node.js](https://nodejs.org) 20 이상, Python 3.10 이상
 - [Paseo](https://paseo.sh) 앱 + Claude Code (본인 구독으로 로그인)
 - [Tailscale](https://tailscale.com) 계정(무료) — PC 와 아이폰에 같은 계정으로
@@ -49,6 +49,18 @@ node server.mjs
 6. PC 를 켤 때 자동으로 켜지게: 작업 스케줄러에 "로그온할 때, 이 폴더에서 `node server.mjs`" 를 등록.
    PC 가 잠들면 안경이 못 닿으니 전원 연결 시 절전을 끄는 것도 권한다.
 7. 휴대폰: Tailscale 앱 로그인(VPN 켜 두기) → modu Assist 앱 › 연결 에 **주소와 토큰**.
+
+### 토큰이 가진 힘 — 꼭 읽기
+
+토큰을 가진 사람은 이 브리지로 **이 PC 의 Paseo 세션을 전부 읽고, 아무 세션에나 말을 걸어 일을 시킬 수 있다.**
+Paseo 세션은 보통 파일을 고치고 명령을 실행할 수 있으니, 토큰은 사실상 **이 PC 의 열쇠**다.
+
+- 토큰은 비밀번호처럼 다룬다. 휴대폰 modu Assist 앱 말고는 어디에도 붙여 넣지 않는다.
+- Tailscale 계정(tailnet)에 남의 기기를 들이거나 이 PC 를 남과 공유하지 않는다. `tailscale serve` 주소는 tailnet 안의 모든 기기에서 열린다.
+- 새어 나간 것 같으면 `node tools\new-token.mjs` 로 새 토큰을 만들어 `config.json` 에 넣고 브리지를 다시 켠다. 예전 토큰은 그 즉시 막힌다.
+- 안경 전용 에이전트는 Paseo `default` 모드로 돈다. Claude Code 가 원래 묻지 않고 하는 일(파일 읽기·검색)은 된다. 명령 실행·파일 쓰기·다른 세션 조작은 막아 두었다(아래 "도구 제한").
+  단, PC 의 Claude Code 전체 설정(`~/.claude/settings.json`)에서 **미리 허용해 둔 도구는 안경 에이전트도 묻지 않고 쓴다** — 브리지가 막을 틈이 없다. 거기에 `Bash` 같은 넓은 허용을 넣어 두었다면 빼는 게 안전하다.
+- `logs/` 에 질문·답 글자가 남는다(토큰·키는 가림). 남기기 싫으면 `config.json` 의 `log.bodies` 를 `false` 로.
 
 ### 지킬 것
 
@@ -177,3 +189,7 @@ Even 앱은 **지금 한 말 하나만** 보낸다. 대화 기록도 대화 번�
 - 안경 규칙(한국어·짧게·되묻지 않기)은 `workspace/CLAUDE.md` 에 있다. 브리지가 켜질 때 `paseo.cwd`(기본 `~/.even-g2/workspace`)로 복사하고,
   에이전트를 거기서 띄운다. 깃 레포 안 폴더를 주면 Paseo 가 레포 맨 위로 바꿔 버려 규칙을 못 읽는다.
 - 브리지를 다른 Paseo 에이전트 안에서 띄우면 `PASEO_WORKSPACE_ID`·`PASEO_AGENT_CWD` 때문에 `--cwd` 가 무시된다. 브리지는 이 값들을 지우고 Paseo 를 부른다.
+
+## 라이선스
+
+MIT. 그냥 쓰고 고쳐도 된다. 대신 아무 보증이 없다 — 쓰다 생긴 문제는 각자 책임.
